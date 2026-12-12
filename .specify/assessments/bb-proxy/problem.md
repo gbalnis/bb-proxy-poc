@@ -1,50 +1,54 @@
-# Problem Definition: Secure Git access from EC2 workloads
+# Problem Definition: Containing CI/CD Bitbucket Access
 
 - **Slug**: bb-proxy
 - **Created**: 2026-12-12
-- **Inputs used**: intake.md, research.md
+- **Inputs used**: intake.md, research.md, user-provided clarification
 
 ## Problem Statement
 
-EC2 workloads that access Bitbucket repositories over HTTPS are the potentially affected users, but the available materials do not describe what currently fails or causes harm. The current access method, affected scope, impact, and urgency are unknown, so the existence and importance of a present-day problem remain to be established. [source: intake.md, research.md]
+Development teams and security engineering report that unattended CI/CD workloads in AWS and Azure use long-lived access tokens with Bitbucket Data Center for machine-to-machine Git-over-HTTPS access. If an attacker establishes presence on a build machine and exfiltrates Bitbucket credentials, the concern is that access may persist after breach detection; the stated containment objective is hours, not days, though current revocation practice and actual response impact have not been measured. [source: research.md; user-provided clarification, 2026-12-12]
 
 ## Affected Users & Stakeholders
 
-- **Users**: EC2 workloads running Git over HTTPS — potentially affected when accessing Bitbucket repositories; specific workloads and their operators are unknown. [source: intake.md]
-- **Stakeholders**: [NEEDS CLARIFICATION: workload owners, platform/security decision-makers, repository administrators, and the person or group funding or prioritizing this work.]
+- **Users**: Development teams operating CI/CD pipelines and the unattended AWS/Azure workloads that access Bitbucket Data Center over Git HTTPS. Specific pipeline platforms, repositories, and workload owners remain unknown. [source: research.md; user-provided clarification, 2026-12-12]
+- **Stakeholders**: Security engineering — seeks containment within hours after detecting a breach; development teams — need reliable machine-to-machine Git access. [source: user-provided clarification, 2026-12-12]
+- **Stakeholders**: [NEEDS CLARIFICATION: AWS/Azure platform owners, Bitbucket Data Center administrators, repository owners, and the person or group prioritizing this work.]
 
 ## Goals
 
-- Establish which workloads and repositories are affected, what access method is used today, and the specific security or operational harm, if any. [source: research.md]
-- Candidate outcome to confirm: authorized workloads can perform the Git operations they require while repository access and credential exposure remain within acceptable limits. [source: intake.md]
-- Candidate outcome to confirm: the impact and response expectations for compromised workloads or credentials are understood. [source: intake.md]
+- Eliminate long-lived Bitbucket access tokens from in-scope unattended CI/CD workloads while preserving required machine-to-machine access. [source: research.md]
+- Contain access after a detected breach within hours, not days; agree the precise maximum time with security stakeholders. [source: user-provided clarification, 2026-12-12]
+- Support the required Git-over-HTTPS interactions with Bitbucket Data Center while enforcing authorized repository access; restrictions to interactions may be acceptable if needed. [source: intake.md; user-provided clarification, 2026-12-12]
+- Establish workload scope, token exposure, current incident response, and measurable success thresholds before selecting an approach. [source: research.md]
 
 ## Non-Goals
 
-- This definition does not select a proxy architecture, vendor, credential mechanism, or TPM implementation; those decisions belong to later solution shaping.
-- Whether to include source-control systems, protocols, workloads, or repositories beyond the Git-over-HTTPS-to-Bitbucket context is [NEEDS CLARIFICATION].
+- This definition does not select a workload identity mechanism, proxy architecture, vendor, credential mechanism, or TPM implementation; those decisions belong to later solution shaping.
+- Source-control systems beyond Bitbucket Data Center and use cases beyond the in-scope unattended CI/CD workload access are out of scope unless stakeholders expand the scope.
+- No specific Git-over-HTTPS interaction is excluded at this stage; any restrictions require stakeholder agreement. [source: user-provided clarification, 2026-12-12]
 - Implementation planning and proof-of-concept execution are outside this problem definition.
 
 ## Success Metrics
 
-- Inventory of in-scope workload/repository pairs and their current access method (baseline: unknown; target: scope documented and confirmed).
-- Required clone/fetch operations that complete for authorized workload/repository pairs (baseline: unknown; target: set with stakeholders after current behavior is measured).
-- Unauthorized or out-of-scope repository reads denied in agreed validation scenarios (baseline: unknown; target: set with stakeholders).
-- Exposure of upstream credentials on workloads and time to contain a compromised workload or terminate affected sessions (baseline and acceptable targets: unknown; confirm with stakeholders).
-- Git access failure rate and latency for in-scope operations (baseline and acceptable targets: unknown; confirm with workload owners).
+- Long-lived Bitbucket access tokens remaining in in-scope unattended CI/CD workloads (baseline: tokens are reported to be in use; inventory unknown; target: zero, consistent with the stated goal).
+- Time from breach detection to Bitbucket access being revoked or otherwise blocked for the affected workload (baseline: unknown; acceptable target: within hours, not days; define the exact maximum with security stakeholders).
+- Successful required Git operations for authorized workload/repository pairs (baseline: unknown; target: set with development and repository owners).
+- Successful unauthorized or cross-repository access in agreed validation scenarios (baseline: unknown; target: zero).
+- Required Git-over-HTTPS interactions supported, and any accepted restrictions documented (baseline: unknown; target: all currently in scope or explicitly restricted with stakeholder agreement).
+- Git access failure rate and latency across in-scope AWS and Azure CI/CD workloads (baseline and acceptable targets: unknown; confirm with workload owners).
 
 ## Cost of Inaction
 
-[ASSUMPTION] If the concern in the intake reflects a real current problem, not addressing it leaves that problem and its associated exposure or operational burden unchanged. The current access model, incident likelihood, impact, and cost are not documented, so the cost of inaction cannot yet be quantified. [source: intake.md, research.md]
+[ASSUMPTION] If the reported scenario occurs and the concern is valid, doing nothing leaves long-lived Bitbucket tokens in CI/CD use and may leave exfiltrated credentials usable until access is blocked or credentials are revoked. The token inventory, breach likelihood, current response delay, and resulting impact are not documented, so the cost of inaction cannot be quantified. [source: research.md; user-provided clarification, 2026-12-12]
 
 ## Open Questions
 
-- [NEEDS CLARIFICATION: What current event, complaint, risk, or operational burden prompted this idea, and who raised it?]
-- [NEEDS CLARIFICATION: Which EC2 workloads, teams, Bitbucket repositories, and Git operations are in scope?]
-- [NEEDS CLARIFICATION: How do those workloads authenticate and access repositories today, and what specifically is inadequate about that approach?]
-- [NEEDS CLARIFICATION: What evidence demonstrates impact or demand, such as incidents, support requests, usage volume, or audit findings?]
-- [NEEDS CLARIFICATION: Which stakeholders own security, workload operations, repository permissions, and prioritization?]
-- [NEEDS CLARIFICATION: Which candidate success metrics matter, and what baselines and acceptable targets should apply?]
-- [NEEDS CLARIFICATION: What credential exposure, workload compromise, revocation, and session-termination risks must be bounded, and what response time is acceptable?]
-- [NEEDS CLARIFICATION: What current performance, availability, audit, or compliance requirements apply?]
-- [NEEDS CLARIFICATION: Are submodules, Git LFS, redirects, or access to other source-control systems in scope?]
+- [NEEDS CLARIFICATION: Which AWS and Azure CI/CD platforms, workload types, teams, repositories, and Git-over-HTTPS interactions are in scope?]
+- [NEEDS CLARIFICATION: What Bitbucket Data Center version and deployment context apply, and what token types, scopes, lifetimes, storage locations, and rotation/revocation procedures are used?]
+- [NEEDS CLARIFICATION: What event marks breach detection for the containment clock, and what exact maximum number of hours is acceptable?]
+- [NEEDS CLARIFICATION: What token inventory or incident/audit evidence can quantify exposure and impact?]
+- [NEEDS CLARIFICATION: Which AWS/Azure platform owners, security stakeholders, development teams, and repository administrators own decisions and operations?]
+- [NEEDS CLARIFICATION: What access-success, authorization, and performance thresholds should apply?]
+- [NEEDS CLARIFICATION: Does the reported standard-issue AWS Linux environment apply to all AWS workloads, and what environments are used by the Azure workloads?]
+- [NEEDS CLARIFICATION: What audit, availability, and compliance requirements apply?]
+- [NEEDS CLARIFICATION: Are submodules, Git LFS, redirects, and other Git-over-HTTPS interactions required, and which restrictions would stakeholders accept?]
