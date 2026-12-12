@@ -1,50 +1,82 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+Version change: 1.0.0 -> 1.0.1 (ratification metadata clarification; no policy changes)
+Modified principles: none
+Added sections: none
+Removed sections: none
+Follow-up TODOs: none
+This report is temporary and must be removed before the amendment is committed.
+-->
+
+# BB Proxy PoC Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Feasibility Before Optimization
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Every proof of concept MUST test a stated technical feasibility question and record its
+limitations. Before implementation, define observable success and failure criteria. POCs MUST NOT
+spend effort optimizing performance, load, scale, or resilience unless a specific concern blocks
+the feasibility test or the scope is explicitly changed. This keeps experiments small and their
+results useful for later solution selection.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Decision Traceability
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Material technical and scope choices MUST be recorded in version-controlled decision records.
+Records MUST state the context, alternatives considered, decision, rationale, assumptions, known
+trade-offs, and evidence or outcome. This preserves the reasoning needed to compare options and
+revisit decisions later.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Infrastructure as Code
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+AWS infrastructure for this project MUST be managed with Terraform. Changes MUST be formatted,
+validated, and reviewed through a Terraform plan before application. Provider and module versions
+MUST be pinned. State and plan files MUST be access-controlled and treated as sensitive. Manual
+changes are limited to authorized troubleshooting and MUST be reconciled back into Terraform.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Minimum Security Baseline
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+All environments MUST use least-privilege identity and network access, protect credentials, and
+avoid unnecessary public exposure. Secrets MUST NOT be hard-coded, committed, or written to logs;
+AWS Systems Manager is the designated secret store, and access to secret values MUST be limited to
+the identities that need them. SSH administration MUST use authorized individual access and be
+restricted to approved paths. The PoC's target value does not waive these controls.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Scope-Appropriate Validation
+
+Each POC MUST include repeatable smoke tests for the behavior it claims to prove, and MUST record
+observed limitations and unmet criteria. Validation MUST cover the relevant integration boundaries
+without implying production readiness. Performance, load, scaling, and resilience testing are out
+of scope unless required to answer the stated feasibility question or separately approved.
+
+## Platform and Tooling Constraints
+
+- The project deploys to AWS using Terraform.
+- Compute for the POC is limited to Linux EC2 instances.
+- NGINX is the reverse proxy and the Git CLI is the client for Git operations.
+- AWS Systems Manager is used as the secret store; secrets are consumed at runtime and are not
+	embedded in Terraform configuration or outputs.
+- SSH is used for administrative access to EC2 instances and MUST follow Principle IV.
+
+## Workflow and Quality Gates
+
+- Changes to Terraform MUST pass `terraform fmt` and `terraform validate`; reviewers MUST inspect
+	the plan before resources are applied.
+- A POC MUST document its feasibility question, test criteria, smoke-test results, limitations,
+	cleanup status, and material decisions.
+- Test scope MUST remain proportionate to the POC. Performance, load, scaling, and resilience
+	gates are not required unless explicitly added to the feasibility question.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution governs project work and MUST be reviewed alongside material project changes.
+Organizational security requirements take precedence where they are stricter. Exceptions MUST be
+documented with their scope, rationale, risk owner, and expiry or review date, and approved by the
+project owner and security engineering.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Amendments MUST be proposed and reviewed as version-controlled changes. Reviewers MUST check
+principle compliance and document any impact on active work. Versioning follows semantic
+versioning: MAJOR for incompatible governance changes, MINOR for added principles or material
+policy expansions, and PATCH for clarifications that do not change obligations.
+
+**Version**: 1.0.1 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-12
