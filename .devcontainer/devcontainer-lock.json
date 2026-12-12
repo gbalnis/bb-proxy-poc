@@ -5,6 +5,11 @@
       "resolved": "ghcr.io/devcontainers/features/aws-cli@sha256:d6dee5e399eaee4090b5847afb7516ae7b52a066a863cc29120f66bea9f2d580",
       "integrity": "sha256:d6dee5e399eaee4090b5847afb7516ae7b52a066a863cc29120f66bea9f2d580"
     },
+    "ghcr.io/devcontainers/features/python:1.8.2": {
+      "version": "1.8.2",
+      "resolved": "ghcr.io/devcontainers/features/python@sha256:3ef2d12f8b479739b5975db7029250302b9b695c31103b8d409978fa27e9fbb5",
+      "integrity": "sha256:3ef2d12f8b479739b5975db7029250302b9b695c31103b8d409978fa27e9fbb5"
+    },
     "ghcr.io/postfinance/devcontainer-features/terraform:1.0.0": {
       "version": "1.0.0",
       "resolved": "ghcr.io/postfinance/devcontainer-features/terraform@sha256:c571bdef29c96ef732776328977354d7ff7fe3cd8cd59966190aae8078f9610e",

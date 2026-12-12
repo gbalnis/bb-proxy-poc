@@ -5,6 +5,9 @@
 	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
 	"image": "mcr.microsoft.com/devcontainers/base:ubuntu26.04",
 	"features": {
+	    "ghcr.io/devcontainers/features/python:1.8.2": {
+			"version": "3.14.4"
+		},
 		"ghcr.io/devcontainers/features/aws-cli:1.2.0": {
 			"version": "2.43.7"
 		},
