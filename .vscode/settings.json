@@ -1,0 +1,16 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^bash \\.specify/scripts/bash/resolve-template\\.sh spec-template --json$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^bash \\.specify/scripts/bash/setup-plan\\.sh --json$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^bash \\.specify/scripts/bash/setup-tasks\\.sh --json$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}
