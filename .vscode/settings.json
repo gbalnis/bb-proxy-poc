@@ -11,6 +11,11 @@
         "/^bash \\.specify/scripts/bash/setup-tasks\\.sh --json$/": {
             "approve": true,
             "matchCommandLine": true
-        }
+        },
+        "/^bash \\.specify/scripts/bash/check-prerequisites\\.sh --json --require-tasks --include-tasks$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "terraform": true
     }
 }

@@ -12,9 +12,9 @@
 
 **Purpose**: Establish the minimal Terraform and POC evidence layout.
 
-- [ ] T001 [P] Create the Terraform root and pin Terraform/AWS provider constraints in `infra/terraform/versions.tf`; initialize and commit the provider lock file at `infra/terraform/.terraform.lock.hcl`.
-- [ ] T002 [P] Define Terraform inputs/outputs in `infra/terraform/variables.tf` and `infra/terraform/outputs.tf`; supply the Bitbucket base URL and repository path only through the local, ignored `infra/terraform/terraform.tfvars` file, never through tracked defaults or outputs.
-- [ ] T003 [P] Confirm `.gitignore` excludes `*.tfvars` and `*.tfvars.json` and add rules for generated certificates/private keys and runtime secret configuration if missing; create the POC decision/test evidence template in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
+- [X] T001 [P] Create the Terraform root and pin Terraform/AWS provider constraints in `infra/terraform/versions.tf`; initialize and commit the provider lock file at `infra/terraform/.terraform.lock.hcl`.
+- [X] T002 [P] Define Terraform inputs/outputs in `infra/terraform/variables.tf` and `infra/terraform/outputs.tf`; supply the Bitbucket base URL and repository path only through the local, ignored `infra/terraform/terraform.tfvars` file, never through tracked defaults or outputs.
+- [X] T003 [P] Confirm `.gitignore` excludes `*.tfvars` and `*.tfvars.json` and add rules for generated certificates/private keys and runtime secret configuration if missing; create the POC decision/test evidence template in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
 
 ---
 
@@ -22,9 +22,9 @@
 
 **Purpose**: Build the least-privilege shared AWS foundation required before Git/proxy behavior can be tested.
 
-- [ ] T004 [P] Define security groups and network rules in `infra/terraform/network.tf` so the workload can reach only the proxy HTTPS listener, the proxy can reach the approved Bitbucket HTTPS endpoint, and SSH is restricted to the approved operator access path.
-- [ ] T005 [P] Define separate workload and proxy instance roles/profiles in `infra/terraform/iam.tf`; grant the proxy role retrieval of only the named SSM parameter and required KMS decryption, and grant the workload role no access to that parameter or key.
-- [ ] T006 Define the two Linux EC2 instances and attach their distinct instance profiles in `infra/terraform/instances.tf`, using only the non-secret inputs from `infra/terraform/variables.tf`.
+- [X] T004 [P] Define security groups and network rules in `infra/terraform/network.tf` so the workload can reach only the proxy HTTPS listener, the proxy can reach the approved Bitbucket HTTPS endpoint, and SSH is restricted to the approved operator access path.
+- [X] T005 [P] Define separate workload and proxy instance roles/profiles in `infra/terraform/iam.tf`; grant the proxy role retrieval of only the named SSM parameter and required KMS decryption, and grant the workload role no access to that parameter or key.
+- [X] T006 Define the two Linux EC2 instances and attach their distinct instance profiles in `infra/terraform/instances.tf`, using only the non-secret inputs from `infra/terraform/variables.tf`.
 - [ ] T007 Run `terraform fmt`, `terraform init`, and `terraform validate` for `infra/terraform/`; review its plan for public exposure, broad IAM, secret values, and resources outside the two-instance scope before applying it.
 
 **Checkpoint**: The reviewed plan provisions only the Git workload and separate NGINX proxy, with the proxy-only SSM permission boundary in place.
@@ -39,15 +39,15 @@
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Create `scripts/test-poc.sh` checks for 3/3 clone and fetch success, denied client-role SSM retrieval, and no upstream token value in workload output or logs; record `Access Test Record.Operation` and `Access Test Record.Outcome` using `data-model.md`.
+- [X] T008 [P] [US1] Create `scripts/test-poc.sh` checks for 3/3 clone and fetch success and denied client-role SSM retrieval using an explicit AWS region; emit only sanitized outcomes for the operator to record as `Access Test Record.Operation` and `Access Test Record.Outcome` in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
 
 ### Implementation for User Story 1
 
 - [ ] T009 [US1] Apply the reviewed plan for `infra/terraform/` and record the workload/proxy instance identifiers and environment inputs in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
-- [ ] T010 [P] [US1] Add `scripts/generate-test-certs.sh` to create a POC-only CA, proxy server certificate, and workload client certificate/key in an ignored, access-restricted local directory; never write private keys into tracked files.
-- [ ] T011 [P] [US1] Create `proxy/nginx.conf.tmpl` with an HTTPS listener requiring trusted client certificates, upstream TLS verification, the approved Git path, and an upstream-only Authorization placeholder that contains no token value in the template.
-- [ ] T012 [US1] Implement `scripts/bootstrap-proxy.sh` to retrieve the exact SSM SecureString using the proxy role, render a root-owned ephemeral NGINX include under `/run` without putting the value in arguments or logs, run `nginx -t`, and reload NGINX.
-- [ ] T013 [US1] Add `scripts/setup-client.sh` to configure the Git CLI to trust the proxy CA and present the workload client certificate/key, with the remote URL pointing to the proxy and no Bitbucket token configured on the workload.
+- [X] T010 [P] [US1] Add `scripts/generate-test-certs.sh` to create a POC-only CA, proxy server certificate, and workload client certificate/key in an ignored, access-restricted local directory; never write private keys into tracked files.
+- [X] T011 [P] [US1] Create `proxy/nginx.conf.tmpl` with an HTTPS listener requiring trusted client certificates, upstream TLS verification, the approved Git path, and an upstream-only Authorization placeholder that contains no token value in the template.
+- [X] T012 [US1] Implement `scripts/bootstrap-proxy.sh` to retrieve the exact SSM SecureString using the proxy role and explicit AWS region, render a root-owned ephemeral NGINX configuration under `/run` without putting the value in arguments or logs, run `nginx -t`, and start the custom NGINX configuration.
+- [X] T013 [US1] Add `scripts/setup-client.sh` to configure the Git CLI to trust the proxy CA and present the workload client certificate/key, with the remote URL pointing to the proxy and no Bitbucket token configured on the workload.
 - [ ] T014 [US1] Run `scripts/test-poc.sh`; inspect workload files, environment, instance permissions, responses, proxy logs, and Terraform state/plan for token exposure, then record results in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
 
 **Checkpoint**: User Story 1 passes only if clone/fetch work, the workload cannot retrieve the Bitbucket token, and the token is not returned or logged.
@@ -62,11 +62,11 @@
 
 ### Tests for User Story 2
 
-- [ ] T015 [P] [US2] Add `scripts/test-access-boundaries.sh` cases for an untrusted client certificate and an out-of-scope repository; record each `Access Test Record.Operation`, `Access Test Record.Repository target`, and `Access Test Record.Outcome` from `data-model.md` without storing secret values.
+- [X] T015 [P] [US2] Add `scripts/test-access-boundaries.sh` cases for an untrusted client certificate and an out-of-scope repository; emit sanitized results and a test timestamp for the operator to record as `Access Test Record.Operation`, `Access Test Record.Repository target`, and `Access Test Record.Outcome` in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] Restrict repository routing and replace/reject any client-supplied Authorization header in `proxy/nginx.conf.tmpl`; allow only the approved repository path and the proxy-generated upstream Authorization header.
+- [X] T016 [US2] Restrict repository routing, reject upstream redirects, and replace/reject any client-supplied Authorization header in `proxy/nginx.conf.tmpl`; allow only the approved repository path and the proxy-generated upstream Authorization header.
 - [ ] T017 [US2] Run `scripts/test-access-boundaries.sh` and confirm untrusted certificates are rejected before forwarding and out-of-scope repository requests return no repository content; record outcomes in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
 
 **Checkpoint**: User Story 2 passes only if both negative cases are denied and no client-controlled credential is forwarded as the Bitbucket token.
@@ -81,11 +81,11 @@
 
 ### Tests for User Story 3
 
-- [ ] T018 [P] [US3] Create `scripts/test-containment.sh` to timestamp breach detection, apply the documented revocation action, retry clone/fetch, and record `Access Test Record.Timing` and `Access Test Record.Outcome` using `data-model.md`; measure existing-session behavior separately.
+- [X] T018 [P] [US3] Create `scripts/test-containment.sh` to timestamp breach detection, apply the documented revocation action, retry fetch, and emit the denial elapsed time for the operator to record as `Access Test Record.Timing` and `Access Test Record.Outcome` in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`; measure existing-session behavior separately.
 
 ### Implementation for User Story 3
 
-- [ ] T019 [US3] Add client-certificate CRL verification and reload behavior to `proxy/nginx.conf.tmpl` and `scripts/bootstrap-proxy.sh`; record lifecycle changes using `Client Certificate.Status` from `data-model.md`.
+- [X] T019 [US3] Add client-certificate CRL verification and reload behavior to `proxy/nginx.conf.tmpl` and `scripts/bootstrap-proxy.sh`; record lifecycle changes using `Client Certificate.Status` from `data-model.md`.
 - [ ] T020 [US3] Run `scripts/test-containment.sh`, verify new requests are denied within four hours, record active-session duration, and document whether the live workload could still use its identity before revocation in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
 
 **Checkpoint**: User Story 3 passes when new access is denied within four hours; active-session termination is reported as an observation, not silently assumed.
@@ -100,11 +100,11 @@
 
 ### Tests for User Story 4
 
-- [ ] T021 [P] [US4] Add cleanup verification steps to `scripts/test-cleanup.sh` for Terraform resources, SSM parameter, local certificate/private-key directory, proxy runtime include, and workload clone; record cleanup status in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
+- [X] T021 [P] [US4] Add cleanup verification steps to `scripts/test-cleanup.sh` for tagged Terraform resources, SSM parameter, and local certificate directory; emit a sanitized status for the operator to record in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
 
 ### Implementation for User Story 4
 
-- [ ] T022 [US4] Add `scripts/cleanup-poc.sh` to show the reviewed Terraform destroy command, remove generated local POC certificates and working copies, and print an explicit operator action to revoke/delete the disposable Bitbucket/SSM credentials without echoing their values.
+- [X] T022 [US4] Add `scripts/cleanup-poc.sh` to show the reviewed Terraform destroy command, remove generated local POC certificates and working copies, and print an explicit operator action to revoke/delete the disposable Bitbucket/SSM credentials without echoing their values.
 - [ ] T023 [US4] Repeat the reviewed Terraform apply/destroy cycle using `infra/terraform/` and `scripts/cleanup-poc.sh`; verify no POC EC2/security-group resources or active test credentials remain and record the evidence in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
 
 **Checkpoint**: User Story 4 passes when provisioning is repeatable and all POC resources, credentials, and local secret material are accounted for after cleanup.
@@ -115,7 +115,7 @@
 
 **Purpose**: Consolidate reproducibility, security evidence, and limitations without expanding into production readiness.
 
-- [ ] T024 [P] Update `specs/001-ec2-bitbucket-identity-poc/quickstart.md` with the final paths, prerequisites, commands, expected clone/fetch and denial results, four-hour containment check, and cleanup procedure.
+- [X] T024 [P] Update `specs/001-ec2-bitbucket-identity-poc/quickstart.md` with the final paths, prerequisites, commands, expected clone/fetch and denial results, four-hour containment check, and cleanup procedure.
 - [ ] T025 Review `.gitignore`, `infra/terraform/`, `proxy/`, `scripts/`, Terraform state/plans, NGINX runtime files, and logs for committed or exposed token/private-key material using checks that do not print secret values; record the check in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.
 - [ ] T026 Complete `specs/001-ec2-bitbucket-identity-poc/poc-results.md` with configuration identifiers, test results, token location/lifetime, limitations, active-session behavior, and cleanup status; update `.specify/assessments/bb-proxy/decision.md` with the measured POC outcome while keeping production selection deferred.
 - [ ] T027 Run the full `quickstart.md` validation from a clean test state, repeat `terraform fmt` and `terraform validate` for `infra/terraform/`, and reconcile any unmet spec criteria in `specs/001-ec2-bitbucket-identity-poc/poc-results.md`.

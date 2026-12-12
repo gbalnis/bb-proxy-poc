@@ -16,6 +16,7 @@
 - **Authentication**: The proxy sends the repository-scoped HTTP access token as a Bearer authorization header on upstream requests. This token is retrieved only by the proxy's instance role.
 - **Authorization**: The token has repository-read permission; the POC allows clone/fetch only. Git request method alone is not an authorization policy.
 - **Header/log handling**: The injected Authorization value is upstream-only and MUST NOT be included in access/error logs, client responses, diagnostic output, or Terraform outputs.
+- **Redirect handling**: Upstream 3xx responses are rejected with a denial response; they MUST NOT redirect the Git client around the authenticated proxy. Redirect compatibility is not validated by this POC.
 - **Failure behavior**: Invalid client identity, out-of-scope repository, missing token, or upstream authentication failure results in denied/failed Git access. Do not retry or redirect the secret to another host.
 
 ## POC Boundary
