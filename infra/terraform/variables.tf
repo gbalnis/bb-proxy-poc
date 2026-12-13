@@ -3,6 +3,23 @@ variable "aws_region" {
   type        = string
 }
 
+variable "existing_vpc_id" {
+  description = "Existing POC VPC to import, or empty to create a VPC."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = (var.existing_vpc_id == "") == (var.existing_subnet_id == "")
+    error_message = "Provide both existing_vpc_id and existing_subnet_id, or leave both empty."
+  }
+}
+
+variable "existing_subnet_id" {
+  description = "Existing POC subnet to import, or empty to create a subnet."
+  type        = string
+  default     = ""
+}
+
 variable "vpc_cidr" {
   description = "Non-overlapping CIDR block for the isolated POC VPC."
   type        = string
@@ -16,6 +33,12 @@ variable "subnet_cidr" {
     condition     = can(cidrhost(var.subnet_cidr, 0))
     error_message = "subnet_cidr must be a valid IPv4 CIDR block."
   }
+}
+
+variable "subnet_availability_zone" {
+  description = "Availability zone for the POC subnet, or null to use the first available zone."
+  type        = string
+  default     = null
 }
 
 variable "admin_cidr" {
@@ -39,13 +62,19 @@ variable "proxy_egress_cidrs" {
 }
 
 variable "package_repository_cidrs" {
-  description = "Approved package-repository CIDRs needed to install Linux prerequisites on the instances."
+  description = "Approved package-repository CIDRs needed to install Linux prerequisites on the instances, or an empty list when using the S3 repository endpoint."
   type        = list(string)
 
   validation {
-    condition     = length(var.package_repository_cidrs) > 0 && alltrue([for cidr in var.package_repository_cidrs : can(cidrhost(cidr, 0))])
-    error_message = "Provide explicit approved HTTPS package-repository CIDRs; do not use unrestricted egress."
+    condition     = (length(var.package_repository_cidrs) > 0 || var.package_repository_s3_bucket != "") && alltrue([for cidr in var.package_repository_cidrs : can(cidrhost(cidr, 0))])
+    error_message = "Provide approved HTTPS package-repository CIDRs or an S3 repository bucket; do not use unrestricted egress."
   }
+}
+
+variable "package_repository_s3_bucket" {
+  description = "Regional S3 bucket hosting the approved package repository, or empty to disable its gateway endpoint."
+  type        = string
+  default     = ""
 }
 
 variable "ami_id" {

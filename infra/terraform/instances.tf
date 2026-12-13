@@ -1,4 +1,6 @@
 resource "aws_instance" "git_workload" {
+  depends_on = [aws_route_table_association.poc, aws_vpc_endpoint.package_repository, aws_vpc_security_group_egress_rule.workload_packages, aws_vpc_security_group_egress_rule.workload_packages_s3, aws_vpc_security_group_egress_rule.workload_dns_udp, aws_vpc_security_group_egress_rule.workload_dns_tcp]
+
   ami                         = var.ami_id
   instance_type               = var.instance_type
   subnet_id                   = aws_subnet.poc.id
@@ -29,6 +31,8 @@ resource "aws_instance" "git_workload" {
 }
 
 resource "aws_instance" "nginx_proxy" {
+  depends_on = [aws_route_table_association.poc, aws_vpc_endpoint.package_repository, aws_vpc_security_group_egress_rule.proxy_packages, aws_vpc_security_group_egress_rule.proxy_packages_s3, aws_vpc_security_group_egress_rule.proxy_dns_udp, aws_vpc_security_group_egress_rule.proxy_dns_tcp]
+
   ami                         = var.ami_id
   instance_type               = var.instance_type
   subnet_id                   = aws_subnet.poc.id

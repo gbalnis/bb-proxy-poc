@@ -6,7 +6,7 @@ This guide validates the POC only. Use approved non-production resources and dis
 
 - An AWS account and region with an approved Terraform state backend and approved network path from the POC VPC to the Bitbucket Data Center test service.
 - An existing non-production Bitbucket Data Center repository and a repository-scoped HTTP access token with read-only permission. Record the Bitbucket Data Center version and repository identifier.
-- Create the local `infra/terraform/terraform.tfvars` file with AWS region, VPC/subnet/admin CIDRs, approved package/Bitbucket egress CIDRs, AMI ID, SSH key-pair name, Bitbucket base URL and repository path, and SSM parameter name/KMS key ARN. Git ignores `*.tfvars`; do not force-add this file. It must not contain the Bitbucket token or AWS credentials.
+- Create the local `infra/terraform/terraform.tfvars` file with AWS region, VPC/subnet/admin CIDRs, approved package repository access and Bitbucket egress CIDRs, AMI ID, SSH key-pair name, Bitbucket base URL and repository path, and SSM parameter name/KMS key ARN. Git ignores `*.tfvars`; do not force-add this file. It must not contain the Bitbucket token or AWS credentials.
 - An approved Linux AWS EC2 AMI, an operator identity permitted to apply the reviewed Terraform plan, and approved SSH access to the instances.
 - A POC-only client CA, client certificate/key, and proxy server certificate/key. Keep private keys out of version control; the Git client certificate key is not the Bitbucket token.
 - A disposable `SecureString` parameter provisioned in SSM outside Terraform state. Only the proxy instance role may retrieve it.
@@ -15,7 +15,9 @@ This guide validates the POC only. Use approved non-production resources and dis
 
 ## Local Configuration
 
-Create `infra/terraform/terraform.tfvars` locally with all required Terraform input values. The Bitbucket base URL and repository path belong only in this ignored file; do not add them to tracked defaults or outputs. Include the approved `admin_cidr`, `proxy_egress_cidrs`, and `package_repository_cidrs` so instance ingress and HTTPS egress are constrained. The tfvars file contains no token value.
+Create `infra/terraform/terraform.tfvars` locally with all required Terraform input values. The Bitbucket base URL and repository path belong only in this ignored file; do not add them to tracked defaults or outputs. Include the approved `admin_cidr` and `proxy_egress_cidrs` so instance ingress and HTTPS egress are constrained. For an Amazon Linux 2023 S3 repository, set `package_repository_s3_bucket` to the regional repository bucket and `package_repository_cidrs` to an empty list; otherwise supply approved package repository CIDRs. The tfvars file contains no token value.
+
+To adopt an existing POC VPC and subnet, set `existing_vpc_id`, `existing_subnet_id`, their matching CIDRs, and `subnet_availability_zone` in the local tfvars. Terraform will import both resources when the reviewed plan is applied, and will subsequently manage and destroy them during cleanup. Leave both IDs empty to create new resources instead.
 
 After provisioning, set these non-secret operator-shell values from the local configuration and Terraform outputs. Do not copy actual environment values into tracked documentation:
 
@@ -40,14 +42,14 @@ WORKLOAD_REPOSITORY_DIR="/home/ec2-user/bb-proxy-poc-repository"
 
    ```sh
    terraform -chdir=infra/terraform fmt -check -recursive
-   cp infra/terraform/backend.hcl.example infra/terraform/backend.hcl
+   test -e infra/terraform/backend.hcl || cp infra/terraform/backend.hcl.example infra/terraform/backend.hcl
    # Fill the local backend config with the approved state bucket and AWS region.
    terraform -chdir=infra/terraform init -backend-config=backend.hcl
    terraform -chdir=infra/terraform validate
    terraform -chdir=infra/terraform plan -out=poc.tfplan
    ```
 
-3. Review the plan for public IP assignment, the administrator-only SSH CIDR, workload-to-proxy-only HTTPS, proxy-only Bitbucket/approved-package egress, proxy-only SSM/KMS permissions, secret values, and resources outside the POC scope. Apply only the reviewed plan:
+3. Review the plan for public IP assignment, the administrator-only SSH CIDR, workload-to-proxy HTTPS, proxy-only Bitbucket egress, approved package access, proxy-only SSM/KMS permissions, secret values, and resources outside the POC scope. If adopting an existing VPC and subnet, verify that both are imported without replacement. When using the S3 package endpoint, verify its policy permits only reads from the approved repository bucket. Apply only the reviewed plan:
 
    ```sh
    terraform -chdir=infra/terraform apply poc.tfplan

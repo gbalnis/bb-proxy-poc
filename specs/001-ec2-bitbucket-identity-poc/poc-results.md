@@ -3,7 +3,7 @@
 ## Environment Record
 
 - **Run date**: pending
-- **AWS region**: pending
+- **AWS region**: us-east-1
 - **AMI ID**: pending
 - **Instance type**: pending
 - **Git version**: pending
@@ -11,7 +11,7 @@
 - **Bitbucket Data Center version**: pending
 - **Test repository identifier**: pending
 - **Bitbucket token scope and expiry**: pending; do not record the token value
-- **Terraform state backend identifier**: pending; do not record credentials
+- **Terraform state backend identifier**: `bb-proxy-poc-terraform-state-263996565334-us-east-1`; do not record credentials
 
 ## Results
 
@@ -47,4 +47,4 @@
 - **Shell**: `bash -n` passed for all POC scripts.
 - **Certificates**: A temporary local CA/client/server certificate and CRL were generated; chain verification and revoked-client CRL verification passed. Temporary key material was removed after the check.
 - **NGINX template**: Environment substitution with dummy non-secret values preserved mTLS, upstream Bearer-header injection, Host/SNI, and upstream redirect-denial directives. `nginx -t` remains pending on the proxy instance because NGINX is not installed in the development container.
-- **Secret review**: No credential literals were found in implementation/configuration/docs. No local tfvars, backend config, Terraform plan/state, `.poc` certificate directory, or proxy runtime files exist yet. Runtime/state/log inspection remains pending deployment.
+- **Secret review**: No credential literals were found in implementation/configuration/docs. Local tfvars and backend config contain placeholders; no Terraform plan/state, `.poc` certificate directory, or proxy runtime files exist yet. Runtime/state/log inspection remains pending deployment.

@@ -1,3 +1,15 @@
+import {
+  for_each = var.existing_vpc_id != "" ? { poc = var.existing_vpc_id } : {}
+  to       = aws_vpc.poc
+  id       = each.value
+}
+
+import {
+  for_each = var.existing_subnet_id != "" ? { poc = var.existing_subnet_id } : {}
+  to       = aws_subnet.poc
+  id       = each.value
+}
+
 resource "aws_vpc" "poc" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
@@ -19,7 +31,7 @@ data "aws_availability_zones" "available" {
 resource "aws_subnet" "poc" {
   vpc_id                  = aws_vpc.poc.id
   cidr_block              = var.subnet_cidr
-  availability_zone       = data.aws_availability_zones.available.names[0]
+  availability_zone       = coalesce(var.subnet_availability_zone, data.aws_availability_zones.available.names[0])
   map_public_ip_on_launch = true
 
   tags = merge(var.tags, { Name = "bb-proxy-poc-subnet" })
@@ -39,6 +51,32 @@ resource "aws_route_table" "poc" {
 resource "aws_route_table_association" "poc" {
   subnet_id      = aws_subnet.poc.id
   route_table_id = aws_route_table.poc.id
+}
+
+data "aws_partition" "current" {}
+
+data "aws_ec2_managed_prefix_list" "s3" {
+  count = var.package_repository_s3_bucket != "" ? 1 : 0
+  name  = "com.amazonaws.${var.aws_region}.s3"
+}
+
+resource "aws_vpc_endpoint" "package_repository" {
+  count             = var.package_repository_s3_bucket != "" ? 1 : 0
+  vpc_id            = aws_vpc.poc.id
+  service_name      = "com.amazonaws.${var.aws_region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.poc.id]
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = "*"
+      Action    = "s3:GetObject"
+      Resource  = "arn:${data.aws_partition.current.partition}:s3:::${var.package_repository_s3_bucket}/*"
+    }]
+  })
+
+  tags = merge(var.tags, { Name = "bb-proxy-poc-package-repository-endpoint" })
 }
 
 resource "aws_security_group" "workload" {
@@ -103,6 +141,16 @@ resource "aws_vpc_security_group_egress_rule" "workload_packages" {
   to_port           = 443
 }
 
+resource "aws_vpc_security_group_egress_rule" "workload_packages_s3" {
+  count             = var.package_repository_s3_bucket != "" ? 1 : 0
+  security_group_id = aws_security_group.workload.id
+  description       = "HTTPS to the S3 package repository endpoint."
+  prefix_list_id    = data.aws_ec2_managed_prefix_list.s3[0].id
+  from_port         = 443
+  ip_protocol       = "tcp"
+  to_port           = 443
+}
+
 resource "aws_vpc_security_group_egress_rule" "workload_dns_udp" {
   security_group_id = aws_security_group.workload.id
   description       = "VPC DNS resolution for package repositories and the proxy endpoint."
@@ -156,6 +204,16 @@ resource "aws_vpc_security_group_egress_rule" "proxy_packages" {
   security_group_id = aws_security_group.proxy.id
   description       = "Approved HTTPS package repositories only."
   cidr_ipv4         = each.value
+  from_port         = 443
+  ip_protocol       = "tcp"
+  to_port           = 443
+}
+
+resource "aws_vpc_security_group_egress_rule" "proxy_packages_s3" {
+  count             = var.package_repository_s3_bucket != "" ? 1 : 0
+  security_group_id = aws_security_group.proxy.id
+  description       = "HTTPS to the S3 package repository endpoint."
+  prefix_list_id    = data.aws_ec2_managed_prefix_list.s3[0].id
   from_port         = 443
   ip_protocol       = "tcp"
   to_port           = 443
