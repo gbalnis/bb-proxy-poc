@@ -20,6 +20,7 @@ crash.*.log
 infra/terraform/backend.hcl
 .poc/
 keys/
+scripts/.env
 
 # Ignore override files as they are usually used to override resources locally and so
 # are not checked in
