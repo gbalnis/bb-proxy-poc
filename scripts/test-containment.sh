@@ -21,6 +21,17 @@ for required_file in ca.cnf ca.key client.crt; do
 	fi
 done
 
+ssh_options=(-o BatchMode=yes)
+if [[ -n "${POC_SSH_KEY_FILE:-}" ]]; then
+	if [[ ! -r "$POC_SSH_KEY_FILE" ]]; then
+		echo "POC_SSH_KEY_FILE must name a readable EC2 SSH private key." >&2
+		exit 2
+	fi
+	ssh_options+=(-i "$POC_SSH_KEY_FILE" -o IdentitiesOnly=yes)
+fi
+ssh "${ssh_options[@]}" "$proxy_ssh_target" true
+ssh "${ssh_options[@]}" "$workload_ssh_target" true
+
 detection_epoch="$(date +%s)"
 printf 'Breach-detection marker: %s\n' "$(date -u -d "@$detection_epoch" +%Y-%m-%dT%H:%M:%SZ)"
 openssl ca -batch -config "$cert_dir/ca.cnf" -revoke "$cert_dir/client.crt" \
@@ -30,14 +41,14 @@ openssl ca -batch -config "$cert_dir/ca.cnf" -gencrl \
 mv "$cert_dir/client-ca.crl.pem.new" "$cert_dir/client-ca.crl.pem"
 
 remote_crl="/tmp/bb-proxy-poc-client-ca.crl.pem"
-scp "$cert_dir/client-ca.crl.pem" "${proxy_ssh_target}:${remote_crl}" >/dev/null
-ssh "$proxy_ssh_target" \
+scp "${ssh_options[@]}" "$cert_dir/client-ca.crl.pem" "${proxy_ssh_target}:${remote_crl}" >/dev/null
+ssh "${ssh_options[@]}" "$proxy_ssh_target" \
 	"sudo install -o root -g root -m 0644 '$remote_crl' /etc/nginx/poc-tls/client-ca.crl.pem && sudo nginx -t -c /run/nginx/poc/nginx.conf && sudo nginx -s reload -c /run/nginx/poc/nginx.conf && rm -f '$remote_crl'" \
 	>/dev/null
 
 stderr_file="$(mktemp "${TMPDIR:-/tmp}/bb-proxy-containment.XXXXXX")"
 trap 'rm -f "$stderr_file"' EXIT
-if ssh "$workload_ssh_target" "GIT_CONFIG_GLOBAL=/home/ec2-user/.config/bb-proxy-poc/gitconfig GIT_CONFIG_NOSYSTEM=1 git -C '$repository_dir' fetch --quiet origin" \
+if ssh "${ssh_options[@]}" "$workload_ssh_target" "GIT_CONFIG_GLOBAL=/home/ec2-user/.config/bb-proxy-poc/gitconfig GIT_CONFIG_NOSYSTEM=1 git -C '$repository_dir' fetch --quiet origin" \
 	>/dev/null 2>"$stderr_file"; then
 	echo "FAIL: a new Git fetch was accepted after the revoked client CRL was loaded." >&2
 	exit 1

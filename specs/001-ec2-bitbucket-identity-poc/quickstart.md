@@ -66,25 +66,38 @@ WORKLOAD_REPOSITORY_DIR="/home/ec2-user/bb-proxy-poc-repository"
 6. Copy only the proxy certificate/key, client CA certificate, and initial CRL to the proxy; copy the client certificate/key, untrusted test certificate/key, and CA certificate to the workload. Do not copy `ca.key` to either instance:
 
    ```sh
-   ssh "$PROXY_SSH_TARGET" 'mkdir -p /tmp/bb-proxy-poc-certs'
-   scp .poc/certs/proxy.crt .poc/certs/proxy.key .poc/certs/ca.crt .poc/certs/client-ca.crl.pem "$PROXY_SSH_TARGET:/tmp/bb-proxy-poc-certs/"
-   ssh "$WORKLOAD_SSH_TARGET" 'mkdir -p /tmp/bb-proxy-poc-client-certs'
-   scp .poc/certs/ca.crt .poc/certs/client.crt .poc/certs/client.key .poc/certs/untrusted-client.crt .poc/certs/untrusted-client.key "$WORKLOAD_SSH_TARGET:/tmp/bb-proxy-poc-client-certs/"
+   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      "$PROXY_SSH_TARGET" 'mkdir -p /tmp/bb-proxy-poc-certs'
+   scp -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      .poc/certs/proxy.crt .poc/certs/proxy.key \
+      .poc/certs/ca.crt .poc/certs/client-ca.crl.pem \
+      "$PROXY_SSH_TARGET:/tmp/bb-proxy-poc-certs/"
+   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      "$WORKLOAD_SSH_TARGET" 'mkdir -p /tmp/bb-proxy-poc-client-certs'
+   scp -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      .poc/certs/ca.crt .poc/certs/client.crt .poc/certs/client.key \
+      .poc/certs/untrusted-client.crt .poc/certs/untrusted-client.key \
+      "$WORKLOAD_SSH_TARGET:/tmp/bb-proxy-poc-client-certs/"
    ```
 
 7. Copy `scripts/bootstrap-proxy.sh` and `proxy/nginx.conf.tmpl` to the proxy, then run bootstrap using values read from the ignored local tfvars file. The token value is not a command argument:
 
    ```sh
-   scp scripts/bootstrap-proxy.sh proxy/nginx.conf.tmpl "$PROXY_SSH_TARGET:/tmp/"
-   ssh "$PROXY_SSH_TARGET" "sudo env POC_NGINX_TEMPLATE=/tmp/nginx.conf.tmpl bash /tmp/bootstrap-proxy.sh '$AWS_REGION' '$SSM_PARAMETER_NAME' '$BITBUCKET_BASE_URL' '$BITBUCKET_REPOSITORY_PATH' /tmp/bb-proxy-poc-certs"
+   scp -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      scripts/bootstrap-proxy.sh proxy/nginx.conf.tmpl "$PROXY_SSH_TARGET:/tmp/"
+   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      "$PROXY_SSH_TARGET" "sudo env POC_NGINX_TEMPLATE=/tmp/nginx.conf.tmpl bash /tmp/bootstrap-proxy.sh '$AWS_REGION' '$SSM_PARAMETER_NAME' '$BITBUCKET_BASE_URL' '$BITBUCKET_REPOSITORY_PATH' /tmp/bb-proxy-poc-certs"
    ```
 
 8. Copy the client setup and smoke-test scripts to the workload, configure Git's dedicated POC config, then run clone/fetch and the denied-SSM check:
 
    ```sh
-   scp scripts/setup-client.sh scripts/test-poc.sh scripts/test-access-boundaries.sh "$WORKLOAD_SSH_TARGET:/tmp/"
-   ssh "$WORKLOAD_SSH_TARGET" "bash /tmp/setup-client.sh '$PROXY_PRIVATE_IP' /tmp/bb-proxy-poc-client-certs"
-   ssh "$WORKLOAD_SSH_TARGET" "bash /tmp/test-poc.sh '$AWS_REGION' '$PROXY_PRIVATE_IP' '$BITBUCKET_REPOSITORY_PATH' '$SSM_PARAMETER_NAME'"
+   scp -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      scripts/setup-client.sh scripts/test-poc.sh scripts/test-access-boundaries.sh "$WORKLOAD_SSH_TARGET:/tmp/"
+   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      "$WORKLOAD_SSH_TARGET" "bash /tmp/setup-client.sh '$PROXY_PRIVATE_IP' /tmp/bb-proxy-poc-client-certs"
+   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      "$WORKLOAD_SSH_TARGET" "bash /tmp/test-poc.sh '$AWS_REGION' '$PROXY_PRIVATE_IP' '$BITBUCKET_REPOSITORY_PATH' '$SSM_PARAMETER_NAME'"
    ```
 
 9. On the proxy, validate the rendered configuration and running NGINX process without printing secret contents:
@@ -101,7 +114,8 @@ WORKLOAD_REPOSITORY_DIR="/home/ec2-user/bb-proxy-poc-repository"
 3. Run the boundary checks on the workload:
 
    ```sh
-   ssh "$WORKLOAD_SSH_TARGET" "bash /tmp/test-access-boundaries.sh '$PROXY_PRIVATE_IP' '$OUT_OF_SCOPE_REPOSITORY_PATH'"
+   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+      "$WORKLOAD_SSH_TARGET" "bash /tmp/test-access-boundaries.sh '$PROXY_PRIVATE_IP' '$OUT_OF_SCOPE_REPOSITORY_PATH'"
    ```
 
    Confirm the trusted client receives an authorization denial for the out-of-scope repository and the untrusted client fails during TLS.
@@ -112,7 +126,15 @@ WORKLOAD_REPOSITORY_DIR="/home/ec2-user/bb-proxy-poc-repository"
 ## Containment Test
 
 1. Establish normal test access from the workload and use approved SSH targets for the workload and proxy.
-2. Keep the CA private key on the operator machine. From the repository root, run `bash scripts/test-containment.sh "$WORKLOAD_SSH_TARGET" "$PROXY_SSH_TARGET" "$PWD/.poc/certs" "$WORKLOAD_REPOSITORY_DIR"`. The script records the breach-detection marker, revokes the client certificate locally, updates the proxy CRL, reloads NGINX, and probes a fresh fetch.
+2. Keep the CA private key on the operator machine. From the repository root, run:
+
+   ```sh
+   POC_SSH_KEY_FILE="$PWD/keys/bb-proxy-poc-ed25519" \
+      bash scripts/test-containment.sh \
+      "$WORKLOAD_SSH_TARGET" "$PROXY_SSH_TARGET" \
+      "$PWD/.poc/certs" "$WORKLOAD_REPOSITORY_DIR"
+  ```
+The script records the breach-detection marker, revokes the client certificate locally, updates the proxy CRL, reloads NGINX, and probes a fresh fetch.
 3. Pass criterion: new access is denied within four hours of detection. Record whether any already-established connection remains usable and for how long; active-session termination is reported separately.
 4. If the proxy credential is exposed, revoke the disposable Bitbucket token immediately in Bitbucket Data Center.
 
