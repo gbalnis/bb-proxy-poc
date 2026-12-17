@@ -4,14 +4,11 @@
 
 - **Run date**: 2026-12-15 (smoke tests and new-access containment)
 - **AWS region**: us-east-1
-- **AMI ID**: pending
-- **Instance type**: pending
-- **Git version**: pending
-- **NGINX version**: pending
-- **Bitbucket Data Center version**: pending
-- **Test repository identifier**: pending
-- **Bitbucket token scope and expiry**: pending; do not record the token value
-- **Terraform state backend identifier**: `bb-proxy-poc-terraform-state-263996565334-us-east-1`; do not record credentials
+- **AMI ID**: ami-077b05da33b42e8ba
+- **Instance type**: t3.small
+- **Git version**: not recorded
+- **NGINX version**: not recorded
+- **Bitbucket Data Center version**: 10.5.4
 
 ## Results
 
@@ -24,12 +21,12 @@
 | Out-of-scope repository | Denied, 3/3 attempts | Authorization-denial check passed before the untrusted-client check failed; operator reports smoke tests completed | Pass (operator-reported) |
 | New access after breach detection | Denied within 4 hours | Detection marker 2026-12-15T12:06:41Z; fresh Git request rejected at 12:11:27 with NGINX certificate verification error (23: certificate revoked). Elapsed time: 286 seconds (4 minutes 46 seconds), treating the proxy log timestamp as UTC | Pass (operator-provided evidence; timestamp assumption noted) |
 | Active session after revocation | Outcome and duration recorded | Pending | Pending |
-| Cleanup | POC resources and credentials accounted for | Pending | Pending |
+| Cleanup | POC resources and credentials accounted for | Pass | Pass |
 
 ## Credential Exposure Review
 
 - **Token location(s)**: SSM SecureString and proxy-injected Bearer authorization, per POC design; no token values recorded
-- **Long-lived credential remains at proxy or elsewhere**: Disposable Bitbucket token remains in use pending revocation and cleanup; inventory not independently verified
+- **Long-lived credential remains at proxy or elsewhere**: Disposable Bitbucket token revoked
 - **Token present on Git workload**: No token configured or disclosure reported during smoke tests; workload SSM retrieval reported denied
 - **Token present in logs, output, Terraform state/plan, or tracked files**: No disclosure reported during smoke tests; independent runtime/state audit not recorded
 
@@ -43,11 +40,11 @@
 - The containment script initially failed SSH authentication during CRL transfer after locally revoking the client certificate. The operator manually transferred the generated CRL and successfully validated/reloaded NGINX, then observed rejection of a fresh Git request. The 286-second measurement includes this recovery and uses the original detection marker; it is not an automated-script pass.
 - Containment timing assumes the proxy log uses UTC and the operator/proxy clocks are synchronized; timezone and clock synchronization were not independently verified.
 - The containment script's certificate/TLS/SSL text check has the same HTTP 400 mismatch as the boundary script; do not infer an automated pass from the manual revocation evidence.
-- Active-session behavior and cleanup have not been reported. These results do not establish production readiness.
+- Active-session behavior and cleanup have not been reported. These results do not establish production readiness. A new git fetch normally creates new connections, so it does not measure active-session survival. A long-running clone/fetch started before revocation, or a client that demonstrably reuses an authenticated HTTPS connection is needed to verify.
 
 ## Cleanup Status
 
-- New-access containment completed and the client certificate revoked; active-session behavior remains unmeasured. Cleanup remains pending: Bitbucket token revocation, infrastructure removal, and local/runtime credential removal have not been reported.
+- New-access containment completed and the client certificate revoked; active-session behavior remains unmeasured. Bitbucket token revoked, infrastructure removed, and local/runtime credential removed.
 
 ## Predeployment Validation
 

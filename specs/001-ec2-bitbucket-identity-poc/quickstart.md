@@ -22,6 +22,7 @@ To adopt an existing POC VPC and subnet, set `existing_vpc_id`, `existing_subnet
 After provisioning, set these non-secret operator-shell values from the local configuration and Terraform outputs. Do not copy actual environment values into tracked documentation:
 
 ```sh
+SSH_KEY_FILE="<aws-admin-ssh-key>"
 AWS_REGION="<approved-region>"
 SSM_PARAMETER_NAME="<disposable-token-parameter-name>"
 BITBUCKET_BASE_URL="<https-origin-without-path>"
@@ -66,15 +67,15 @@ WORKLOAD_REPOSITORY_DIR="/home/ec2-user/bb-proxy-poc-repository"
 6. Copy only the proxy certificate/key, client CA certificate, and initial CRL to the proxy; copy the client certificate/key, untrusted test certificate/key, and CA certificate to the workload. Do not copy `ca.key` to either instance:
 
    ```sh
-   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   ssh -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       "$PROXY_SSH_TARGET" 'mkdir -p /tmp/bb-proxy-poc-certs'
-   scp -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   scp -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       .poc/certs/proxy.crt .poc/certs/proxy.key \
       .poc/certs/ca.crt .poc/certs/client-ca.crl.pem \
       "$PROXY_SSH_TARGET:/tmp/bb-proxy-poc-certs/"
-   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   ssh -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       "$WORKLOAD_SSH_TARGET" 'mkdir -p /tmp/bb-proxy-poc-client-certs'
-   scp -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   scp -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       .poc/certs/ca.crt .poc/certs/client.crt .poc/certs/client.key \
       .poc/certs/untrusted-client.crt .poc/certs/untrusted-client.key \
       "$WORKLOAD_SSH_TARGET:/tmp/bb-proxy-poc-client-certs/"
@@ -83,20 +84,20 @@ WORKLOAD_REPOSITORY_DIR="/home/ec2-user/bb-proxy-poc-repository"
 7. Copy `scripts/bootstrap-proxy.sh` and `proxy/nginx.conf.tmpl` to the proxy, then run bootstrap using values read from the ignored local tfvars file. The token value is not a command argument:
 
    ```sh
-   scp -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   scp -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       scripts/bootstrap-proxy.sh proxy/nginx.conf.tmpl "$PROXY_SSH_TARGET:/tmp/"
-   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   ssh -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       "$PROXY_SSH_TARGET" "sudo env POC_NGINX_TEMPLATE=/tmp/nginx.conf.tmpl bash /tmp/bootstrap-proxy.sh '$AWS_REGION' '$SSM_PARAMETER_NAME' '$BITBUCKET_BASE_URL' '$BITBUCKET_REPOSITORY_PATH' /tmp/bb-proxy-poc-certs"
    ```
 
 8. Copy the client setup and smoke-test scripts to the workload, configure Git's dedicated POC config, then run clone/fetch and the denied-SSM check:
 
    ```sh
-   scp -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   scp -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       scripts/setup-client.sh scripts/test-poc.sh scripts/test-access-boundaries.sh "$WORKLOAD_SSH_TARGET:/tmp/"
-   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   ssh -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       "$WORKLOAD_SSH_TARGET" "bash /tmp/setup-client.sh '$PROXY_PRIVATE_IP' /tmp/bb-proxy-poc-client-certs"
-   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   ssh -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       "$WORKLOAD_SSH_TARGET" "bash /tmp/test-poc.sh '$AWS_REGION' '$PROXY_PRIVATE_IP' '$BITBUCKET_REPOSITORY_PATH' '$SSM_PARAMETER_NAME'"
    ```
 
@@ -114,7 +115,7 @@ WORKLOAD_REPOSITORY_DIR="/home/ec2-user/bb-proxy-poc-repository"
 3. Run the boundary checks on the workload:
 
    ```sh
-   ssh -i "$PWD/keys/bb-proxy-poc-ed25519" -o IdentitiesOnly=yes \
+   ssh -i "$SSH_KEY_FILE" -o IdentitiesOnly=yes \
       "$WORKLOAD_SSH_TARGET" "bash /tmp/test-access-boundaries.sh '$PROXY_PRIVATE_IP' '$OUT_OF_SCOPE_REPOSITORY_PATH'"
    ```
 
@@ -129,7 +130,7 @@ WORKLOAD_REPOSITORY_DIR="/home/ec2-user/bb-proxy-poc-repository"
 2. Keep the CA private key on the operator machine. From the repository root, run:
 
    ```sh
-   POC_SSH_KEY_FILE="$PWD/keys/bb-proxy-poc-ed25519" \
+   POC_SSH_KEY_FILE="$SSH_KEY_FILE" \
       bash scripts/test-containment.sh \
       "$WORKLOAD_SSH_TARGET" "$PROXY_SSH_TARGET" \
       "$PWD/.poc/certs" "$WORKLOAD_REPOSITORY_DIR"
