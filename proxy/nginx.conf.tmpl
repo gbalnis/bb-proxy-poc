@@ -1,0 +1,59 @@
+worker_processes 1;
+pid /run/nginx/poc/nginx.pid;
+error_log /var/log/nginx/poc_error.log warn;
+
+events {
+    worker_connections 128;
+}
+
+http {
+    log_format poc_safe '$time_iso8601 $remote_addr $request_method $uri $status $body_bytes_sent';
+    access_log /var/log/nginx/poc_access.log poc_safe;
+
+    server {
+        listen 443 ssl;
+        server_name _;
+
+        ssl_certificate /etc/nginx/poc-tls/proxy.crt;
+        ssl_certificate_key /etc/nginx/poc-tls/proxy.key;
+        ssl_client_certificate /etc/nginx/poc-tls/client-ca.crt;
+        ssl_crl /etc/nginx/poc-tls/client-ca.crl.pem;
+        ssl_verify_client on;
+        ssl_verify_depth 2;
+        ssl_protocols TLSv1.2 TLSv1.3;
+
+        proxy_ssl_server_name on;
+        proxy_ssl_name ${BITBUCKET_TLS_NAME};
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/pki/tls/certs/ca-bundle.crt;
+        proxy_hide_header Authorization;
+        proxy_intercept_errors on;
+        error_page 301 302 303 307 308 =403 @upstream_redirect_denied;
+
+        location @upstream_redirect_denied {
+            return 403;
+        }
+
+        location = ${BITBUCKET_REPOSITORY_PATH} {
+            proxy_pass ${BITBUCKET_BASE_URL};
+            proxy_http_version 1.1;
+            proxy_set_header Host ${BITBUCKET_HOST};
+            proxy_set_header Connection "";
+            proxy_set_header Proxy-Authorization "";
+            proxy_set_header Authorization "Bearer ${BITBUCKET_TOKEN}";
+        }
+
+        location ^~ ${BITBUCKET_REPOSITORY_PATH}/ {
+            proxy_pass ${BITBUCKET_BASE_URL};
+            proxy_http_version 1.1;
+            proxy_set_header Host ${BITBUCKET_HOST};
+            proxy_set_header Connection "";
+            proxy_set_header Proxy-Authorization "";
+            proxy_set_header Authorization "Bearer ${BITBUCKET_TOKEN}";
+        }
+
+        location / {
+            return 403;
+        }
+    }
+}

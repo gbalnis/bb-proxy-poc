@@ -1,0 +1,5 @@
+bucket       = "REPLACE_WITH_APPROVED_STATE_BUCKET"
+key          = "bb-proxy-poc/terraform.tfstate"
+region       = "REPLACE_WITH_AWS_REGION"
+encrypt      = true
+use_lockfile = true
